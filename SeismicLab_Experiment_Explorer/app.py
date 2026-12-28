@@ -143,52 +143,186 @@ with tab_explorer:
                            file_name=selected_file, mime="text/csv", key="download_explorer")
 
 with tab_compare:
-    st.header("Protection-system comparison")
-    st.write("Compare measured trials under the same building height and earthquake intensity. Select one TMD setting so the BIS comparison is not mixed across different TMD lengths.")
-    col1, col2, col3 = st.columns(3)
-    cmp_height = col1.selectbox("Building height", heights, index=heights.index(height), format_func=lambda x: f"{x} storeys", key="cmp_height")
-    cmp_intensities = sorted(metadata.loc[metadata.Building_Height_stories == cmp_height, "Earthquake_Intensity"].dropna().unique().tolist())
-    cmp_intensity = col2.selectbox("Earthquake intensity", cmp_intensities, key="cmp_intensity")
-    cmp_options = sorted(metadata.loc[
-        (metadata.Building_Height_stories == cmp_height) &
-        (metadata.Earthquake_Intensity == cmp_intensity), "TMD_Status"
-    ].dropna().unique().tolist())
-    cmp_tmd = col3.selectbox("TMD setting", cmp_options,
-                             format_func=lambda x: "TMD off" if x == "off" else x.replace("fixed_length_", "Fixed length ").replace("p", "."),
-                             key="cmp_tmd")
-    cmp_metric = st.radio("Comparison metric", ["Resultant_Dynamic_RMS_g", "Peak_Resultant_Dynamic_g"],
-                          horizontal=True, format_func=lambda x: "Resultant dynamic RMS (g)" if x == "Resultant_Dynamic_RMS_g" else "Peak resultant dynamic acceleration (g)",
-                          key="cmp_metric")
-    cmp_sensor = st.radio("Sensor location", ["TOP", "BASE"], horizontal=True, key="cmp_sensor")
+    st.header("Four-configuration protection comparison")
+    st.write(
+        "Compare the four protection strategies under the same building height and "
+        "earthquake intensity. The TMD-equipped groups use the same selected fixed TMD length."
+    )
 
-    cmp_meta = metadata[
-        (metadata.Building_Height_stories == cmp_height) &
-        (metadata.Earthquake_Intensity == cmp_intensity) &
-        (metadata.TMD_Status == cmp_tmd)
-    ].copy()
-    cmp_meta["Protection"] = cmp_meta["BIS_Status"].map({"without_BIS": "Without BIS", "with_BIS": "With BIS"})
-    cmp_rows = trial[
-        trial.Source_File.isin(cmp_meta.Source_File) & (trial.Sensor == cmp_sensor) & (trial.Phase == "ALL")
-    ].merge(cmp_meta[["Source_File", "Protection"]], on="Source_File", how="left")
-    if cmp_rows.empty:
-        st.warning("No matching trial summaries were found for this comparison.")
+    c1, c2, c3 = st.columns(3)
+    cmp_height = c1.selectbox(
+        "Building height", heights, index=heights.index(height),
+        format_func=lambda x: f"{x} storeys", key="cmp_height"
+    )
+    cmp_intensities = sorted(
+        metadata.loc[metadata.Building_Height_stories == cmp_height,
+                     "Earthquake_Intensity"].dropna().unique().tolist()
+    )
+    cmp_intensity = c2.selectbox(
+        "Earthquake intensity", cmp_intensities, key="cmp_intensity"
+    )
+
+    fixed_tmd_options = sorted(
+        metadata.loc[
+            (metadata.Building_Height_stories == cmp_height) &
+            (metadata.Earthquake_Intensity == cmp_intensity) &
+            (metadata.TMD_Status != "off"),
+            "TMD_Status"
+        ].dropna().unique().tolist()
+    )
+    if fixed_tmd_options:
+        selected_fixed_tmd = c3.selectbox(
+            "Fixed TMD length for TMD groups",
+            fixed_tmd_options,
+            format_func=lambda x: x.replace("fixed_length_", "").replace("p", ".") + " cm",
+            key="cmp_fixed_tmd"
+        )
     else:
-        stats = cmp_rows.groupby("Protection")[cmp_metric].agg(Mean="mean", Std="std", Trials="count").reset_index()
-        st.dataframe(stats, hide_index=True, use_container_width=True)
-        fig_cmp = px.bar(stats, x="Protection", y="Mean", error_y="Std", text_auto=".5f",
-                         title=f"{cmp_sensor} response: BIS comparison ({cmp_height}-storey, intensity {cmp_intensity})",
-                         labels={"Mean": "Acceleration (g)", "Protection": "Base isolation"})
-        fig_cmp.update_layout(height=420)
-        st.plotly_chart(fig_cmp, use_container_width=True)
+        selected_fixed_tmd = None
+        c3.warning("No fixed-length TMD experiments are available for this selection.")
 
-        # Reduction is calculated relative to the no-BIS group, using the same TMD setting.
-        no_bis = stats.loc[stats.Protection == "Without BIS", "Mean"]
-        with_bis = stats.loc[stats.Protection == "With BIS", "Mean"]
-        if len(no_bis) and len(with_bis) and float(no_bis.iloc[0]) != 0:
-            reduction = (float(no_bis.iloc[0]) - float(with_bis.iloc[0])) / float(no_bis.iloc[0]) * 100
-            st.metric("Measured mean response change with BIS", f"{reduction:.1f}%",
-                      help="Positive means lower measured acceleration with BIS; negative means higher response.")
-        st.caption("This comparison uses trial-level ALL summaries and compares BIS groups at the selected TMD setting. Results are from the physical model experiments, not full-scale buildings.")
+    cmp_metric = st.radio(
+        "Comparison metric",
+        ["Resultant_Dynamic_RMS_g", "Peak_Resultant_Dynamic_g"],
+        horizontal=True,
+        format_func=lambda x: "Resultant dynamic RMS (g)"
+        if x == "Resultant_Dynamic_RMS_g"
+        else "Peak resultant dynamic acceleration (g)",
+        key="cmp_metric"
+    )
+    cmp_sensor = st.radio(
+        "Sensor location", ["TOP", "BASE"], horizontal=True, key="cmp_sensor"
+    )
+
+    # Each strategy is defined by the two recorded experimental factors:
+    # BIS on/off and TMD off/fixed length.
+    strategy_definitions = [
+        ("No BIS / No TMD", "without_BIS", "off"),
+        ("BIS only", "with_BIS", "off"),
+        ("TMD only", "without_BIS", selected_fixed_tmd),
+        ("BIS + TMD", "with_BIS", selected_fixed_tmd),
+    ]
+
+    if selected_fixed_tmd is None:
+        st.info("Choose a building/intensity combination with fixed-length TMD experiments to compare all four strategies.")
+    else:
+        selected_meta = metadata[
+            (metadata.Building_Height_stories == cmp_height) &
+            (metadata.Earthquake_Intensity == cmp_intensity)
+        ].copy()
+
+        strategy_frames = []
+        for strategy, bis_status, tmd_status in strategy_definitions:
+            group_meta = selected_meta[
+                (selected_meta.BIS_Status == bis_status) &
+                (selected_meta.TMD_Status == tmd_status)
+            ]
+            group_rows = trial[
+                trial.Source_File.isin(group_meta.Source_File) &
+                (trial.Sensor == cmp_sensor) &
+                (trial.Phase == "ALL")
+            ].copy()
+            if not group_rows.empty:
+                group_rows["Protection_Strategy"] = strategy
+                strategy_frames.append(group_rows)
+
+        if strategy_frames:
+            comparison_rows = pd.concat(strategy_frames, ignore_index=True)
+            stats = (
+                comparison_rows.groupby("Protection_Strategy")[cmp_metric]
+                .agg(Mean="mean", Std="std", Trials="count")
+                .reindex([x[0] for x in strategy_definitions])
+                .reset_index()
+            )
+            stats["Trials"] = stats["Trials"].fillna(0).astype(int)
+
+            # Display every strategy, including unavailable configurations.
+            st.subheader("Measured response by protection strategy")
+            st.dataframe(
+                stats,
+                hide_index=True,
+                use_container_width=True,
+                column_config={
+                    "Mean": st.column_config.NumberColumn("Mean acceleration (g)", format="%.6f"),
+                    "Std": st.column_config.NumberColumn("Standard deviation (g)", format="%.6f"),
+                    "Trials": st.column_config.NumberColumn("Number of trials", format="%d"),
+                }
+            )
+
+            chart_stats = stats.dropna(subset=["Mean"])
+            if not chart_stats.empty:
+                fig_cmp = px.bar(
+                    chart_stats,
+                    x="Protection_Strategy",
+                    y="Mean",
+                    error_y="Std",
+                    text_auto=".5f",
+                    category_orders={
+                        "Protection_Strategy": [x[0] for x in strategy_definitions]
+                    },
+                    title=(
+                        f"{cmp_sensor} response across four protection strategies "
+                        f"({cmp_height}-storey, intensity {cmp_intensity})"
+                    ),
+                    labels={
+                        "Mean": "Acceleration (g)",
+                        "Protection_Strategy": "Protection strategy",
+                    },
+                )
+                fig_cmp.update_layout(height=460, xaxis_tickangle=-15)
+                st.plotly_chart(fig_cmp, use_container_width=True)
+
+                baseline = stats.loc[
+                    stats.Protection_Strategy == "No BIS / No TMD", "Mean"
+                ].dropna()
+                if len(baseline) and float(baseline.iloc[0]) != 0:
+                    baseline_value = float(baseline.iloc[0])
+                    st.subheader("Response change relative to No BIS / No TMD")
+                    reduction_rows = []
+                    for _, row in stats.iterrows():
+                        if pd.notna(row["Mean"]):
+                            change = (
+                                (baseline_value - float(row["Mean"]))
+                                / baseline_value * 100.0
+                            )
+                            reduction_rows.append({
+                                "Protection strategy": row["Protection_Strategy"],
+                                "Response reduction (%)": change,
+                                "Trials": int(row["Trials"]),
+                            })
+                    reduction_df = pd.DataFrame(reduction_rows)
+                    st.dataframe(
+                        reduction_df,
+                        hide_index=True,
+                        use_container_width=True,
+                        column_config={
+                            "Response reduction (%)": st.column_config.NumberColumn(
+                                "Response reduction vs baseline (%)", format="%.1f%%"
+                            )
+                        },
+                    )
+                    st.caption(
+                        "Positive values indicate lower measured acceleration than the "
+                        "No BIS / No TMD baseline. Negative values indicate higher response."
+                    )
+            else:
+                st.warning("No measured summary values are available for these configurations.")
+        else:
+            st.warning("No trial summaries match the selected building and intensity.")
+
+        missing = stats.loc[stats["Trials"] == 0, "Protection_Strategy"].tolist()
+        if missing:
+            st.warning(
+                "No matching measured trials were found for: "
+                + ", ".join(missing)
+                + ". These configurations are left blank rather than estimated."
+            )
+
+        st.caption(
+            "Comparison uses trial-level ALL summaries for the selected sensor. "
+            "The TMD-only and BIS + TMD groups use the same fixed TMD length. "
+            "These are physical-model measurements, not full-scale building predictions."
+        )
 
 with tab_vibration:
     st.header("Vibration analysis lab")
