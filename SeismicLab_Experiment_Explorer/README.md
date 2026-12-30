@@ -101,3 +101,15 @@ Improved the synchronized Building Digital Twin replay layout:
 - Increased chart height and top margin to keep controls clear of subplot titles.
 - Reduced replay frames to 60 and limited visible slider tick labels to reduce crowding.
 - Kept the shared elapsed-time control and synchronized animation behavior unchanged.
+
+
+## Version 9 — Predictive Model
+
+Added a Predictive Model tab that trains an Extra Trees regression model from the packaged trial-level summaries:
+- Uses TOP sensor trial summaries and lets the user choose ALL or DURING_SCHEDULED training phase.
+- Predicts either resultant dynamic RMS acceleration or peak resultant dynamic acceleration.
+- Inputs include building height, earthquake intensity, BIS state, TMD configuration, and TMD length.
+- Shows a predicted TOP response, a cross-validation R² diagnostic when enough records are available, and a ranked comparison of supported BIS/TMD configurations.
+- Exports the predicted configuration comparison as CSV.
+
+The model is trained from the experimental dataset at app runtime. It does not use a pre-trained model file and does not represent the ESP32/servo controller. Predictions should be limited to settings represented in the measured dataset and interpreted as experimental estimates, not full-scale structural engineering predictions.
