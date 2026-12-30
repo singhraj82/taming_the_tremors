@@ -29,3 +29,26 @@ py -m streamlit run app.py
 
 ## Scientific notes
 Phase labels are scheduled time windows, not independently detected motion periods. The current application explores recorded fixed TMD configurations; it does not claim that ML controlled the servo during these experiments.
+
+
+## Statistical Analysis (Version 4)
+
+The Statistical Analysis tab compares four protection strategies under matched building height,
+earthquake intensity, sensor location, phase, and fixed TMD length. It includes descriptive
+statistics, mean confidence intervals, box plots, a Kruskal-Wallis overall comparison, and
+pairwise Mann-Whitney U tests with Holm adjustment. Results are exploratory because trial
+counts are small.
+
+Install dependencies with `py -m pip install -r requirements.txt`.
+
+
+## TMD Configuration Optimizer (Version 5)
+
+The TMD Optimizer ranks the tested fixed TMD lengths using measured TOP sensor trial
+summaries for a selected building height, earthquake intensity, BIS condition, phase,
+and response metric. It includes a response-versus-length plot, TMD-OFF baseline,
+trial counts, variability, approximate 95% confidence intervals, and CSV export.
+
+This is an empirical ranking of tested configurations only. It is not an ML prediction,
+does not extrapolate to untested lengths, and does not establish a validated adaptive
+controller setting.
