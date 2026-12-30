@@ -52,3 +52,52 @@ trial counts, variability, approximate 95% confidence intervals, and CSV export.
 This is an empirical ranking of tested configurations only. It is not an ML prediction,
 does not extrapolate to untested lengths, and does not establish a validated adaptive
 controller setting.
+
+
+## Version 6 — Building Digital Twin / Building Response Replay
+
+The **Building Digital Twin** tab adds a replay view for an individual recorded raw experiment:
+- Select a recording, scheduled phase, sensor location (BASE/TOP), acceleration axis, replay duration, and playback speed.
+- Play or scrub a synchronized schematic response replay.
+- Inspect the full measured acceleration time series for the selected sensor and axis.
+- Review the experiment settings and download the selected raw samples.
+
+**Scientific interpretation:** the animated lateral sway is a normalized visual exaggeration based on the selected acceleration signal's deviation from its segment median. It is a visualization aid only—not measured displacement, inter-storey drift, a validated structural model, or a prediction of real-building motion. The plotted time series remains the measured acceleration in g.
+
+
+## Version 7 — Dual Building Digital Twin Comparison
+
+The Building Digital Twin tab now supports side-by-side comparison of two recorded experiments:
+- Select independent raw recordings for Experiment A and Experiment B.
+- Apply the same scheduled phase, acceleration axis, sensor location, replay duration, and playback speed to both.
+- View two building-response schematic replays side by side, with separate play/pause and frame-scrub controls.
+- Compare the corresponding measured acceleration time-series charts.
+- Review sample count, peak absolute dynamic acceleration, and centered RMS acceleration side by side.
+- Download the selected samples for each experiment separately.
+
+**Scientific interpretation:** each animated building sway is independently normalized and exaggerated from the selected acceleration signal. It is a visual aid, not measured displacement, inter-storey drift, or a validated structural simulation. Compare the measured acceleration charts and summary values for quantitative interpretation.
+
+
+## Version 8 — Synchronized Dual Building Replay
+
+The Building Digital Twin comparison now includes a synchronized replay:
+- Both buildings are animated in a single Plotly figure using one shared play/pause control and one shared elapsed-time slider.
+- The common timeline is the overlapping elapsed-time interval available in both selected recordings.
+- Both signals are interpolated onto the same 100-point elapsed-time grid for synchronized visual playback.
+- The measured acceleration charts and numerical comparisons remain available below the replay.
+
+**Scientific interpretation:** interpolation aligns the visualization time positions; it does not make separately recorded trials physically simultaneous or phase-aligned. Each building sway is independently normalized and exaggerated and is not measured displacement or a structural simulation.
+
+
+## Version 8.1 — Statistical namespace fix
+
+Fixed a variable-name collision between the imported SciPy statistics module and a DataFrame named `stats` in the Protection Comparison section. SciPy statistical functions now use the explicit `scipy_stats` alias, including Student's t critical values, Kruskal-Wallis, and Mann-Whitney U tests.
+
+
+## Version 8.2 — Synchronized replay UI refinement
+
+Improved the synchronized Building Digital Twin replay layout:
+- Separated play/pause controls and the shared timeline onto different rows.
+- Increased chart height and top margin to keep controls clear of subplot titles.
+- Reduced replay frames to 60 and limited visible slider tick labels to reduce crowding.
+- Kept the shared elapsed-time control and synchronized animation behavior unchanged.
