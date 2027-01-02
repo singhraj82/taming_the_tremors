@@ -133,15 +133,15 @@ from tabs.tmd_optimizer import render_tab as render_tmd_optimizer
 from tabs.building_digital_twin import render_tab as render_building_digital_twin
 from tabs.predictive_model import render_tab as render_predictive_model
 
-tab_explorer, tab_compare, tab_vibration, tab_statistics, tab_optimizer, tab_twin, tab_predict = st.tabs([
-    "Experiment Explorer", "Protection Comparison", "Vibration Analysis",
-    "Statistical Analysis", "TMD Optimizer", "Building Digital Twin", "Predictive Model"
+tab_twin, tab_predict, tab_explorer, tab_compare, tab_vibration, tab_statistics, tab_optimizer = st.tabs([
+    "Building Digital Twin", "Predictive Model", "Experiment Explorer",
+    "Protection Comparison", "Vibration Analysis", "Statistical Analysis", "TMD Optimizer"
 ])
 
+render_building_digital_twin(tab_twin)
+render_predictive_model(tab_predict)
 render_experiment_explorer(tab_explorer)
 render_protection_comparison(tab_compare)
 render_vibration_analysis(tab_vibration)
 render_statistical_analysis(tab_statistics)
 render_tmd_optimizer(tab_optimizer)
-render_building_digital_twin(tab_twin)
-render_predictive_model(tab_predict)
