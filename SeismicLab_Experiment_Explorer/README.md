@@ -203,3 +203,30 @@ The envelopes are calculated from the normalized, exaggerated sway visualization
 ## Version 12.4 — Removed Digital Twin sway envelope
 
 Removed the translucent left/right sway envelope traces from the synchronized overlaid replay. The two animated building frames, TOP markers, optional TMD markers, shared play/pause controls, and synchronized timeline remain.
+
+
+## Version 12.5 — Tab navigation order
+
+Reordered the Streamlit navigation tabs:
+1. Building Digital Twin
+2. Predictive Model
+3. Experiment Explorer
+4. Protection Comparison
+5. Vibration Analysis
+6. Statistical Analysis
+7. TMD Optimizer
+
+No tab functionality or underlying analysis logic was changed.
+
+
+## Version 12.6 — Digital Twin recording search and filters
+
+Improved experiment selection in the Building Digital Twin:
+- Added filters for building height, earthquake intensity, BIS state, and TMD configuration.
+- Added free-text search across concise experiment labels and source filenames.
+- Shortened dropdown labels to show key experiment attributes and trial number without the long filename.
+- Kept source filenames as the underlying unique recording identifiers.
+- Added a matching-record count and clearer empty-search feedback.
+- The A/B recording selectors now show only recordings matching the selected filters and search text.
+
+All replay settings, synchronized overlay behavior, and other application modules are retained.

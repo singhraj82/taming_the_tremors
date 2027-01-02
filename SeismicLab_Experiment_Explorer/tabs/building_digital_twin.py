@@ -10,23 +10,73 @@ def render_tab(tab):
         twin_meta = metadata.copy()
         twin_meta["Experiment"] = twin_meta.apply(
             lambda r: (
-                f"{int(r['Building_Height_stories'])}-storey | Intensity {int(r['Earthquake_Intensity'])} | "
+                f"{int(r['Building_Height_stories'])}-storey | I{int(r['Earthquake_Intensity'])} | "
                 f"{'BIS' if r['BIS_Status'] == 'with_BIS' else 'No BIS'} | "
                 f"{'TMD OFF' if r['TMD_Status'] == 'off' else str(r['TMD_Status']).replace('fixed_length_', '')} | "
-                f"Trial {int(r['Trial'])} | {r['Source_File']}"
+                f"Trial {int(r['Trial'])}"
             ), axis=1
         )
         twin_meta = twin_meta.sort_values(
             ["Building_Height_stories", "Earthquake_Intensity", "BIS_Status", "TMD_Status", "Trial", "Source_File"]
         )
-        source_options = twin_meta["Source_File"].tolist()
-        source_labels = dict(zip(twin_meta["Source_File"], twin_meta["Experiment"]))
 
+        st.markdown("#### Find experiment recordings")
+        with st.expander("Filter recordings", expanded=True):
+            f1, f2, f3, f4 = st.columns(4, gap="medium")
+            height_filter_values = ["All"] + sorted(twin_meta["Building_Height_stories"].dropna().astype(int).unique().tolist())
+            intensity_filter_values = ["All"] + sorted(twin_meta["Earthquake_Intensity"].dropna().astype(int).unique().tolist())
+            bis_filter_values = ["All"] + sorted(twin_meta["BIS_Status"].dropna().astype(str).unique().tolist())
+            tmd_filter_values = ["All"] + sorted(twin_meta["TMD_Status"].dropna().astype(str).unique().tolist())
+            with f1:
+                height_filter = st.selectbox("Building height", height_filter_values, key="twin_filter_height")
+            with f2:
+                intensity_filter = st.selectbox("Earthquake intensity", intensity_filter_values, key="twin_filter_intensity")
+            with f3:
+                bis_filter = st.selectbox(
+                    "Base isolation", bis_filter_values,
+                    format_func=lambda v: "All" if v == "All" else ("With BIS" if v == "with_BIS" else "No BIS"),
+                    key="twin_filter_bis"
+                )
+            with f4:
+                tmd_filter = st.selectbox(
+                    "TMD", tmd_filter_values,
+                    format_func=lambda v: "All" if v == "All" else ("OFF" if v == "off" else v.replace("fixed_length_", "Fixed ")),
+                    key="twin_filter_tmd"
+                )
+            search_text = st.text_input(
+                "Search recordings",
+                placeholder="Try: Trial 2, 5-storey, intensity 3, 12.5...",
+                key="twin_recording_search"
+            )
+
+        filtered_meta = twin_meta.copy()
+        if height_filter != "All":
+            filtered_meta = filtered_meta[filtered_meta["Building_Height_stories"] == height_filter]
+        if intensity_filter != "All":
+            filtered_meta = filtered_meta[filtered_meta["Earthquake_Intensity"] == intensity_filter]
+        if bis_filter != "All":
+            filtered_meta = filtered_meta[filtered_meta["BIS_Status"].astype(str) == bis_filter]
+        if tmd_filter != "All":
+            filtered_meta = filtered_meta[filtered_meta["TMD_Status"].astype(str) == tmd_filter]
+        if search_text.strip():
+            searchable = (
+                filtered_meta["Experiment"].astype(str) + " " +
+                filtered_meta["Source_File"].astype(str)
+            ).str.lower()
+            filtered_meta = filtered_meta[searchable.str.contains(search_text.strip().lower(), regex=False)]
+
+        if filtered_meta.empty:
+            st.warning("No recordings match these filters. Clear or broaden the search to see more experiments.")
+            return
+
+        source_options = filtered_meta["Source_File"].tolist()
+        source_labels = dict(zip(filtered_meta["Source_File"], filtered_meta["Experiment"]))
         pick_a, pick_b = st.columns(2, gap="large")
         with pick_a:
             st.markdown("**Experiment A · Blue solid**")
+            default_a = 0
             source_a = st.selectbox(
-                "Select recording A", source_options, index=0,
+                "Select recording A", source_options, index=default_a,
                 format_func=lambda f: source_labels[f], key="twin_source_a"
             )
         with pick_b:
@@ -36,6 +86,7 @@ def render_tab(tab):
                 "Select recording B", source_options, index=default_b,
                 format_func=lambda f: source_labels[f], key="twin_source_b"
             )
+        st.caption(f"{len(filtered_meta)} matching recording(s) available. Type in either dropdown to narrow the list further.")
 
         raw_a = load_raw(source_a).copy()
         raw_b = load_raw(source_b).copy()
