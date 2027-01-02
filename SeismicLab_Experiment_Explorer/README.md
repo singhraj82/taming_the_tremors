@@ -230,3 +230,17 @@ Improved experiment selection in the Building Digital Twin:
 - The A/B recording selectors now show only recordings matching the selected filters and search text.
 
 All replay settings, synchronized overlay behavior, and other application modules are retained.
+
+
+## Version 13 — Frequency & Resonance Analysis
+
+Added a new Frequency & Resonance tab after Building Digital Twin:
+- Select building height, earthquake intensity, scheduled phase, recording, sensor location and acceleration axis.
+- Compute FFT amplitude spectrum or Welch power spectral density from raw acceleration recordings.
+- Compare BASE and TOP spectra.
+- Display dominant non-zero response peak, estimated sampling rate, Nyquist frequency and frequency resolution.
+- Plot detrended time-domain acceleration.
+- Compare dominant TOP response peaks across available BIS/TMD configurations and tested TMD lengths.
+- Export configuration frequency comparison to CSV.
+
+The analysis estimates the sampling interval from timestamps, resamples irregularly timed data onto a uniform grid, and detrends the signal before spectral analysis. The nominal 10 Hz sample rate has a theoretical Nyquist limit near 5 Hz. A dominant earthquake-response spectral peak is not automatically a natural frequency; natural-frequency identification requires suitable controlled excitation or free-decay analysis.
