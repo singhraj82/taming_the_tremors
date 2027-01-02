@@ -1,6 +1,12 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Replay two recorded experiments as overlaid building-frame animations "
+            "on one shared elapsed-time timeline. Use the same phase, sensor and axis settings to compare "
+            "their illustrative sway patterns alongside measured acceleration summaries. The sway is "
+            "normalized and exaggerated, not measured physical displacement."
+        )
         st.subheader("Building Digital Twin")
         st.caption(
             "Overlay two recorded building responses on one synchronized graph. "

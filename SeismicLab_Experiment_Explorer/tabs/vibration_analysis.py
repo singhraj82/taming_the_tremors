@@ -1,6 +1,11 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Inspect raw acceleration time histories for selected sensor channels, "
+            "compare BASE and TOP signals, and examine the selected signal's FFT spectrum. Use it to see "
+            "when vibration occurs and which frequency components are prominent in that recording."
+        )
         st.header("Vibration analysis lab")
         st.write("Inspect a raw trial, compare BASE/TOP acceleration traces, and examine the frequency content using an FFT.")
         all_files = sorted(metadata["Source_File"].unique().tolist())

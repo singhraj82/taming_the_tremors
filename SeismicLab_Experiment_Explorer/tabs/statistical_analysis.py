@@ -1,6 +1,12 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, heights, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Assess trial-to-trial variability and whether measured response "
+            "differences between protection strategies are statistically distinguishable. It provides "
+            "descriptive statistics, confidence intervals, distribution plots, Kruskal–Wallis and "
+            "Holm-adjusted pairwise Mann–Whitney tests. Results are exploratory when trial counts are small."
+        )
         st.header("Statistical Analysis")
         st.write(
             "Evaluate trial-to-trial variability and compare the four protection strategies "

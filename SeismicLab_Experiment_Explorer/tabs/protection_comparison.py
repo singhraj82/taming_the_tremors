@@ -1,6 +1,11 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, heights, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Compare No BIS/No TMD, BIS only, TMD only, and BIS + TMD "
+            "under matched building height and earthquake intensity. It summarizes measured response "
+            "and shows the change relative to the unprotected baseline. Comparisons depend on available trials."
+        )
         st.header("Four-configuration protection comparison")
         st.write(
             "Compare the four protection strategies under the same building height and "

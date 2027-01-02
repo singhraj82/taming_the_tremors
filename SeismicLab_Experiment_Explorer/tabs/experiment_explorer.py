@@ -1,6 +1,11 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Explore the measured experiment summaries for the building "
+            "configuration selected in the sidebar. Review trial-level RMS and peak acceleration, "
+            "compare BASE and TOP responses, inspect scheduled phases, and open an individual raw recording."
+        )
         filtered_meta = metadata[
             (metadata.Building_Height_stories == height) &
             (metadata.Earthquake_Intensity == intensity) &

@@ -244,3 +244,18 @@ Added a new Frequency & Resonance tab after Building Digital Twin:
 - Export configuration frequency comparison to CSV.
 
 The analysis estimates the sampling interval from timestamps, resamples irregularly timed data onto a uniform grid, and detrends the signal before spectral analysis. The nominal 10 Hz sample rate has a theoretical Nyquist limit near 5 Hz. A dominant earthquake-response spectral peak is not automatically a natural frequency; natural-frequency identification requires suitable controlled excitation or free-decay analysis.
+
+
+## Version 13.1 — Tab purpose and analysis descriptions
+
+Added a concise "What this tab does" explanation at the top of every application tab:
+- Building Digital Twin
+- Frequency & Resonance
+- Predictive Model
+- Experiment Explorer
+- Protection Comparison
+- Vibration Analysis
+- Statistical Analysis
+- TMD Optimizer
+
+Each explanation describes the analysis provided, the kind of question it helps answer, and relevant interpretation limits.

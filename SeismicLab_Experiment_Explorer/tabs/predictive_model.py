@@ -5,6 +5,12 @@ def render_tab(tab):
     )
 
     with tab:
+        st.info(
+            "**What this tab does:** Train regression models from historical TOP sensor trial summaries "
+            "to estimate RMS and peak acceleration for selected building and BIS/TMD parameters. It also "
+            "compares candidate configurations with a predicted No BIS + No TMD baseline. Predictions are "
+            "experimental estimates, not full-scale engineering results or real-time controller outputs."
+        )
         st.subheader("Experimental Response Predictor")
         st.write(
             "Estimate both TOP vibration metrics for a proposed building and protection configuration, "

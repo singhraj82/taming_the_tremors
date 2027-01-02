@@ -3,6 +3,12 @@ def render_tab(tab):
     from scipy import signal
 
     with tab:
+        st.info(
+            "**What this tab does:** Convert raw acceleration recordings into frequency spectra using FFT "
+            "or Welch PSD, compare BASE and TOP frequency content, and compare dominant response peaks "
+            "across available BIS/TMD configurations. It identifies prominent response frequencies; a peak "
+            "from earthquake data alone does not establish the building's natural frequency or resonance."
+        )
         st.subheader("Frequency & Resonance Analysis")
         st.caption(
             "Explore the frequency content of measured BASE and TOP acceleration signals, "

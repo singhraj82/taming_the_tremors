@@ -1,6 +1,11 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, heights, height, intensity, bis, tmd, load_raw)
     with tab:
+        st.info(
+            "**What this tab does:** Rank the TMD lengths that were actually tested for the selected "
+            "building, earthquake intensity and BIS state. It uses measured TOP response to identify "
+            "the lowest-response tested setting; it does not predict untested lengths or control the servo."
+        )
         st.header("TMD Configuration Optimizer")
         st.write(
             "Rank the tested fixed TMD lengths using measured TOP-floor response. "
