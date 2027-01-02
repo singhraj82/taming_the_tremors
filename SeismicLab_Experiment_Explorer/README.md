@@ -160,3 +160,46 @@ The Predictive Model tab now trains two separate Extra Trees regression models a
 - The lowest-predicted-RMS configuration among the listed tested configurations.
 
 The baseline percentage is a model-to-model estimate, not a measured reduction. Predictions remain experimental estimates and should not be interpreted as full-scale structural engineering results.
+
+
+## Version 12 — Overlaid Synchronized Building Digital Twin
+
+The Building Digital Twin now overlays Experiment A and Experiment B on one shared graph:
+- Both building frames occupy the same axes rather than separate panels.
+- Experiment A is shown as a blue solid frame; Experiment B as a red dashed frame.
+- Both animations share one play/pause control and one elapsed-time slider.
+- Building height is normalized from BASE (0) to TOP (1), allowing different storey counts to be overlaid without misaligning their base and roof levels.
+- The measured acceleration charts and numerical summaries remain available below.
+
+The sway remains independently normalized and exaggerated for visualization; it is not measured displacement or a structural simulation. Since the two recordings are separately collected trials, matching elapsed time does not establish physical phase alignment.
+
+
+## Version 12.1 — Digital Twin UI cleanup
+
+Refined the Building Digital Twin layout:
+- Shortened the module heading and introductory text.
+- Added clearer A/B labels that match the blue-solid and red-dashed graph styles.
+- Grouped phase, axis, sensor, duration, and playback speed into a Replay settings expander.
+- Reduced graph height and adjusted margins, legend, play/pause buttons, and shared slider positions to reduce collisions and crowding.
+- Simplified the replay caption and hid Plotly's branding logo.
+
+
+## Version 12.2 — Digital Twin top spacing fix
+
+Added vertical headroom to the overlaid building replay so the TOP markers and building frames no longer touch the elapsed-time display or shared timeline. The normalized vertical axis now extends to 1.42 while the TOP remains at 1.0; the elapsed-time annotation is positioned higher and the chart top margin is increased. Playback synchronization and the underlying signal data are unchanged.
+
+
+## Version 12.3 — Digital Twin left/right sway envelope
+
+Added translucent background envelopes to the overlaid synchronized building replay. For each experiment, the shaded polygon shows the minimum-to-maximum illustrative lateral sway reached at each normalized building height across the selected replay interval:
+- Experiment A envelope: translucent blue.
+- Experiment B envelope: translucent red.
+- The animated building frames remain blue solid and red dashed.
+- Both frames continue to use the same synchronized playhead.
+
+The envelopes are calculated from the normalized, exaggerated sway visualization, not measured displacement. They summarize the replay's visual left/right range and should not be interpreted as actual structural drift or clearance.
+
+
+## Version 12.4 — Removed Digital Twin sway envelope
+
+Removed the translucent left/right sway envelope traces from the synchronized overlaid replay. The two animated building frames, TOP markers, optional TMD markers, shared play/pause controls, and synchronized timeline remain.

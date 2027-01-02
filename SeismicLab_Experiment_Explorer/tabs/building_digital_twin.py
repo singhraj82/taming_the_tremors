@@ -1,10 +1,10 @@
 def render_tab(tab):
     from shared_state import (st, pd, px, go, make_subplots, Path, np, scipy_stats, combinations, ColumnTransformer, ExtraTreesRegressor, Pipeline, OneHotEncoder, cross_val_score, trial, phase, metadata, height, intensity, bis, tmd, load_raw)
     with tab:
-        st.subheader("Side-by-Side Building Response Comparison")
-        st.write(
-            "Select two recorded experiments and compare their building-response replays "
-            "and measured sensor signals using the same phase, axis, sensor location, and time window."
+        st.subheader("Building Digital Twin")
+        st.caption(
+            "Overlay two recorded building responses on one synchronized graph. "
+            "Choose the experiments first, then adjust the shared replay settings."
         )
 
         twin_meta = metadata.copy()
@@ -22,18 +22,18 @@ def render_tab(tab):
         source_options = twin_meta["Source_File"].tolist()
         source_labels = dict(zip(twin_meta["Source_File"], twin_meta["Experiment"]))
 
-        pick_a, pick_b = st.columns(2)
+        pick_a, pick_b = st.columns(2, gap="large")
         with pick_a:
-            st.markdown("#### Experiment A")
+            st.markdown("**Experiment A · Blue solid**")
             source_a = st.selectbox(
-                "Recording A", source_options, index=0,
+                "Select recording A", source_options, index=0,
                 format_func=lambda f: source_labels[f], key="twin_source_a"
             )
         with pick_b:
-            st.markdown("#### Experiment B")
+            st.markdown("**Experiment B · Red dashed**")
             default_b = min(1, len(source_options) - 1)
             source_b = st.selectbox(
-                "Recording B", source_options, index=default_b,
+                "Select recording B", source_options, index=default_b,
                 format_func=lambda f: source_labels[f], key="twin_source_b"
             )
 
@@ -41,28 +41,29 @@ def render_tab(tab):
         raw_b = load_raw(source_b).copy()
         shared = pd.concat([raw_a, raw_b], ignore_index=True)
         phase_options = ["ALL"] + sorted(shared["Phase_Scheduled"].dropna().astype(str).unique().tolist())
-        controls = st.columns(4)
-        with controls[0]:
-            twin_phase = st.selectbox("Compare phase", phase_options, index=0, key="twin_compare_phase")
-        with controls[1]:
-            axis = st.selectbox("Acceleration axis", ["X", "Y", "Z"], index=0, key="twin_compare_axis")
-        with controls[2]:
-            sensor_choice = st.radio("Sensor location", ["TOP", "BASE"], horizontal=True, key="twin_compare_sensor")
-        max_available = min(
-            float(pd.to_numeric(raw_a["Elapsed_Time_s"], errors="coerce").max()),
-            float(pd.to_numeric(raw_b["Elapsed_Time_s"], errors="coerce").max())
-        )
-        with controls[3]:
-            duration = st.slider(
-                "Shared replay duration (s)", min_value=0.5,
-                max_value=max(0.5, round(max_available, 1)),
-                value=min(max(0.5, round(max_available, 1)), 8.0),
-                step=0.5, key="twin_compare_duration"
+        with st.expander("Replay settings", expanded=True):
+            controls = st.columns([1.2, 1, 1, 1.4], gap="medium")
+            with controls[0]:
+                twin_phase = st.selectbox("Phase", phase_options, index=0, key="twin_compare_phase")
+            with controls[1]:
+                axis = st.selectbox("Axis", ["X", "Y", "Z"], index=0, key="twin_compare_axis")
+            with controls[2]:
+                sensor_choice = st.radio("Sensor", ["TOP", "BASE"], horizontal=True, key="twin_compare_sensor")
+            max_available = min(
+                float(pd.to_numeric(raw_a["Elapsed_Time_s"], errors="coerce").max()),
+                float(pd.to_numeric(raw_b["Elapsed_Time_s"], errors="coerce").max())
             )
-        replay_speed = st.select_slider(
-            "Playback speed", options=[0.5, 1.0, 1.5, 2.0], value=1.0,
-            format_func=lambda x: f"{x:g}×", key="twin_compare_speed"
-        )
+            with controls[3]:
+                duration = st.slider(
+                    "Duration (seconds)", min_value=0.5,
+                    max_value=max(0.5, round(max_available, 1)),
+                    value=min(max(0.5, round(max_available, 1)), 8.0),
+                    step=0.5, key="twin_compare_duration"
+                )
+            replay_speed = st.select_slider(
+                "Playback speed", options=[0.5, 1.0, 1.5, 2.0], value=1.0,
+                format_func=lambda x: f"{x:g}×", key="twin_compare_speed"
+            )
 
         def prepare_twin_recording(data):
             d = data.copy()
@@ -175,36 +176,51 @@ def render_tab(tab):
                 peak_a_norm = max(float(np.max(np.abs(dyn_a))), 1e-12)
                 peak_b_norm = max(float(np.max(np.abs(dyn_b))), 1e-12)
                 norm_a, norm_b = dyn_a / peak_a_norm, dyn_b / peak_b_norm
-                floors_a = np.arange(int(data_a["Building_Height_stories"].iloc[0]) + 1, dtype=float)
-                floors_b = np.arange(int(data_b["Building_Height_stories"].iloc[0]) + 1, dtype=float)
+                # Normalize vertical position to 0..1 so different storey counts can
+                # be overlaid with BASE and TOP aligned on the same axes.
+                floors_a = np.linspace(0.0, 1.0, int(data_a["Building_Height_stories"].iloc[0]) + 1)
+                floors_b = np.linspace(0.0, 1.0, int(data_b["Building_Height_stories"].iloc[0]) + 1)
                 tmd_a = str(data_a["TMD_Status"].iloc[0]).lower() != "off"
                 tmd_b = str(data_b["TMD_Status"].iloc[0]).lower() != "off"
 
                 def offsets(response, floors):
-                    return 0.85 * response * (floors / max(1, floors[-1])) ** 1.5
+                    return 0.85 * response * floors ** 1.5
                 x_a0, x_b0 = offsets(norm_a[0], floors_a), offsets(norm_b[0], floors_b)
-                sync_fig = make_subplots(
-                    rows=1, cols=2, subplot_titles=("Experiment A", "Experiment B"),
-                    horizontal_spacing=0.12
-                )
-                sync_fig.add_trace(go.Scatter(x=x_a0, y=floors_a, mode="lines+markers",
-                                              line=dict(width=7), marker=dict(size=9), name="A frame"), row=1, col=1)
-                sync_fig.add_trace(go.Scatter(x=[x_a0[-1]], y=[floors_a[-1]], mode="markers+text",
-                                              marker=dict(size=14), text=["TOP"], textposition="top center",
-                                              name="A TOP"), row=1, col=1)
-                sync_fig.add_trace(go.Scatter(x=[x_a0[-1]+0.3] if tmd_a else [],
-                                              y=[floors_a[-1]-0.3] if tmd_a else [],
-                                              mode="markers", marker=dict(size=12, symbol="diamond"),
-                                              name="A TMD"), row=1, col=1)
-                sync_fig.add_trace(go.Scatter(x=x_b0, y=floors_b, mode="lines+markers",
-                                              line=dict(width=7), marker=dict(size=9), name="B frame"), row=1, col=2)
-                sync_fig.add_trace(go.Scatter(x=[x_b0[-1]], y=[floors_b[-1]], mode="markers+text",
-                                              marker=dict(size=14), text=["TOP"], textposition="top center",
-                                              name="B TOP"), row=1, col=2)
-                sync_fig.add_trace(go.Scatter(x=[x_b0[-1]+0.3] if tmd_b else [],
-                                              y=[floors_b[-1]-0.3] if tmd_b else [],
-                                              mode="markers", marker=dict(size=12, symbol="diamond"),
-                                              name="B TMD"), row=1, col=2)
+                sync_fig = go.Figure()
+                sync_fig.add_trace(go.Scatter(
+                    x=x_a0, y=floors_a, mode="lines+markers",
+                    line=dict(width=7, color="#2563eb"),
+                    marker=dict(size=9, color="#2563eb"),
+                    name="Experiment A frame"
+                ))
+                sync_fig.add_trace(go.Scatter(
+                    x=[x_a0[-1]], y=[floors_a[-1]], mode="markers+text",
+                    marker=dict(size=14, color="#2563eb"),
+                    text=["TOP"], textposition="top center", name="A TOP"
+                ))
+                sync_fig.add_trace(go.Scatter(
+                    x=[x_a0[-1]+0.3] if tmd_a else [],
+                    y=[floors_a[-1]-0.3] if tmd_a else [],
+                    mode="markers", marker=dict(size=12, symbol="diamond", color="#2563eb"),
+                    name="A TMD"
+                ))
+                sync_fig.add_trace(go.Scatter(
+                    x=x_b0, y=floors_b, mode="lines+markers",
+                    line=dict(width=7, color="#dc2626", dash="dash"),
+                    marker=dict(size=9, color="#dc2626"),
+                    name="Experiment B frame"
+                ))
+                sync_fig.add_trace(go.Scatter(
+                    x=[x_b0[-1]], y=[floors_b[-1]], mode="markers+text",
+                    marker=dict(size=14, color="#dc2626"),
+                    text=["TOP"], textposition="top center", name="B TOP"
+                ))
+                sync_fig.add_trace(go.Scatter(
+                    x=[x_b0[-1]+0.3] if tmd_b else [],
+                    y=[floors_b[-1]-0.3] if tmd_b else [],
+                    mode="markers", marker=dict(size=12, symbol="diamond", color="#dc2626"),
+                    name="B TMD"
+                ))
                 sync_frames = []
                 for k, elapsed in enumerate(frame_times):
                     xa, xb = offsets(norm_a[k], floors_a), offsets(norm_b[k], floors_b)
@@ -219,19 +235,29 @@ def render_tab(tab):
                             go.Scatter(x=[xb[-1]+0.3] if tmd_b else [], y=[floors_b[-1]-0.3] if tmd_b else []),
                         ],
                         traces=[0,1,2,3,4,5],
-                        layout=go.Layout(annotations=[dict(text=f"Elapsed time: {elapsed:.3f} s", x=0.5, y=1.08, xref="paper", yref="paper", showarrow=False, font=dict(size=13))])
+                        layout=go.Layout(annotations=[dict(
+                            text=f"Elapsed time: {elapsed:.3f} s",
+                            x=0.5, y=1.20, xref="paper", yref="paper",
+                            showarrow=False, font=dict(size=13)
+                        )])
                     ))
                 sync_fig.frames = sync_frames
-                sync_fig.update_xaxes(title_text="Illustrative lateral sway", range=[-1.5,1.5])
-                sync_fig.update_yaxes(title_text="Storey level", range=[-0.5,max(len(floors_a),len(floors_b))-0.2])
+                sync_fig.update_xaxes(title_text="Illustrative lateral sway (schematic units)", range=[-1.5, 1.5], zeroline=True)
+                sync_fig.update_yaxes(
+                    title_text="Normalized building height",
+                    range=[-0.08, 1.42],
+                    tickmode="array", tickvals=[0, 0.5, 1],
+                    ticktext=["BASE", "Mid-height", "TOP"]
+                )
                 sync_fig.update_layout(
-                    height=650,
-                    margin=dict(l=35, r=25, t=165, b=55),
-                    showlegend=False,
+                    height=570,
+                    margin=dict(l=55, r=25, t=125, b=65),
+                    showlegend=True,
+                    legend=dict(orientation="h", x=0.5, xanchor="center", y=1.08, yanchor="bottom"),
                     updatemenus=[dict(
                         type="buttons", showactive=False,
-                        x=0.02, y=1.30, xanchor="left", yanchor="top",
-                        direction="left", pad=dict(r=8, t=0, b=0),
+                        x=0.02, y=1.19, xanchor="left", yanchor="top",
+                        direction="left", pad=dict(r=6, t=0, b=0),
                         buttons=[
                             dict(label="▶ Play both", method="animate",
                                  args=[None, {"frame": {"duration": int(100/replay_speed), "redraw": True},
@@ -241,7 +267,7 @@ def render_tab(tab):
                                                 "transition": {"duration": 0}}])
                         ])],
                     sliders=[dict(
-                        active=0, x=0.02, y=1.12, len=0.96,
+                        active=0, x=0.02, y=1.00, len=0.96,
                         xanchor="left", yanchor="top",
                         currentvalue={"prefix": "Shared elapsed time: ", "font": {"size": 12}},
                         steps=[dict(
@@ -253,9 +279,14 @@ def render_tab(tab):
                         ) for k, t in enumerate(frame_times)]
                     )]
                 )
-                st.markdown("#### Synchronized building replay")
-                st.caption("Use Play both / Pause both, or move the shared timeline slider. Both buildings advance together.")
-                st.plotly_chart(sync_fig, use_container_width=True, key="twin_synchronized_replay", config={"responsive": True})
+                st.markdown("#### Synchronized overlay")
+                st.caption(
+                    "Blue solid = A · Red dashed = B. Both buildings use the same elapsed-time playhead."
+                )
+                st.plotly_chart(
+                    sync_fig, use_container_width=True, key="twin_synchronized_replay",
+                    config={"responsive": True, "displaylogo": False}
+                )
 
             trace_a, trace_b = st.columns(2)
             with trace_a:
