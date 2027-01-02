@@ -113,3 +113,37 @@ Added a Predictive Model tab that trains an Extra Trees regression model from th
 - Exports the predicted configuration comparison as CSV.
 
 The model is trained from the experimental dataset at app runtime. It does not use a pre-trained model file and does not represent the ESP32/servo controller. Predictions should be limited to settings represented in the measured dataset and interpreted as experimental estimates, not full-scale structural engineering predictions.
+
+
+## Version 10 — Modular application structure
+
+The application has been refactored so each feature tab is maintained in a separate Python module.
+
+```text
+SeismicLab_Experiment_Explorer/
+├── app.py
+├── shared_state.py
+├── tabs/
+│   ├── __init__.py
+│   ├── experiment_explorer.py
+│   ├── protection_comparison.py
+│   ├── vibration_analysis.py
+│   ├── statistical_analysis.py
+│   ├── tmd_optimizer.py
+│   ├── building_digital_twin.py
+│   └── predictive_model.py
+├── data/
+│   ├── raw/
+│   └── processed/
+├── requirements.txt
+└── README.md
+```
+
+`app.py` now owns application initialization, data loading, shared sidebar filters, and tab dispatch. Each module exposes `render_tab(tab)` and contains only the UI and logic for its corresponding feature. `shared_state.py` is a lightweight runtime dependency container populated by `app.py` before tab modules render.
+
+This is an organizational refactor; the existing seven feature tabs and their functionality are retained.
+
+
+## Version 10.1 — Shared filter variable fix
+
+Fixed a startup NameError in the modular tab refactor. The Protection Comparison, Statistical Analysis, and TMD Optimizer modules use the shared `heights` list to initialize their building-height selectors. `app.py` now computes this list from the loaded metadata and publishes it through `shared_state.py` before rendering the tabs.
