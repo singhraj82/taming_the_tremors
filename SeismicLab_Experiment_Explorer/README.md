@@ -147,3 +147,16 @@ This is an organizational refactor; the existing seven feature tabs and their fu
 ## Version 10.1 — Shared filter variable fix
 
 Fixed a startup NameError in the modular tab refactor. The Protection Comparison, Statistical Analysis, and TMD Optimizer modules use the shared `heights` list to initialize their building-height selectors. `app.py` now computes this list from the loaded metadata and publishes it through `shared_state.py` before rendering the tabs.
+
+
+## Version 11 — Expanded Predictive Model Outputs
+
+The Predictive Model tab now trains two separate Extra Trees regression models and displays:
+- Predicted TOP resultant dynamic RMS acceleration (g).
+- Predicted TOP peak resultant dynamic acceleration (g).
+- Predicted RMS percentage reduction relative to the same-height, same-intensity No BIS + No TMD baseline, when that baseline is represented in the training data.
+- Cross-validation R² diagnostics for both targets.
+- A configuration comparison table with predicted RMS, predicted peak, and RMS reduction vs baseline.
+- The lowest-predicted-RMS configuration among the listed tested configurations.
+
+The baseline percentage is a model-to-model estimate, not a measured reduction. Predictions remain experimental estimates and should not be interpreted as full-scale structural engineering results.
